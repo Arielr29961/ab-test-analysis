@@ -1,0 +1,7 @@
+# raw data is downloaded from Kaggle (see data/README.md), not committed
+data/*.csv
+data/*.zip
+data/archive/
+.ipynb_checkpoints/
+__pycache__/
+.venv/
