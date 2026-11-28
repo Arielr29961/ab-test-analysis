@@ -1,9 +1,9 @@
 # Did the ads work? An end-to-end A/B test analysis
 
-> **Status: work in progress.** Steps 1–2 (validity checks, main test) are done. Robustness checks, segments and the decision memo come next.
+> **Status: work in progress.** Steps 1–3 (validity checks, main test, bootstrap and permutation checks) are done. Segments and the decision memo come next.
 
 ## Result so far
-**The ad increased conversion from 1.79% to 2.55%: +0.77 pp (95% CI +0.59 to +0.94), a +43% relative lift (95% CI +30% to +58%), p ≈ 2e-13.** About 4,300 purchases (95% CI 3,300–5,300), roughly 30% of the ad group's purchases, are attributable to the ad. Robustness checks are pending.
+**The ad increased conversion from 1.79% to 2.55%: +0.77 pp (95% CI +0.59 to +0.94), a +43% relative lift (95% CI +30% to +58%), p ≈ 2e-13.** About 4,300 purchases (95% CI 3,300–5,300), roughly 30% of the ad group's purchases, are attributable to the ad. A bootstrap and a permutation test confirm the intervals and the p-value. Checks within segments are pending.
 
 ![Conversion by group](figures/conversion_by_group.png)
 
@@ -30,10 +30,17 @@ I built this project to practise the full workflow of experiment analysis: valid
 - **Design sensitivity (MDE at 80% power):** 0.26 pp (+14%) with the 96/4 split, versus 0.10 pp (+5.5%) if the same traffic had been split 50/50. The observed effect is about 3x the MDE. The 96/4 design protected revenue but cost a lot of precision.
 - Post-hoc "observed power" is deliberately not reported. It only restates the p-value.
 
+## Step 3: robustness of the statistics
+- **Bootstrap (10,000 resamples):** 95% CI +0.60 to +0.94 pp (formula: +0.59 to +0.94); lift +31% to +58% (formula: +30% to +58%).
+- **Permutation test (10,000 label shuffles):** the largest shuffled difference was 0.39 pp versus the observed 0.77 pp, so p < 0.0001.
+- **Implementation:** for a yes/no outcome, resampling users is equivalent to binomial draws (bootstrap) and hypergeometric draws (permutation). This gives exact simulations in milliseconds instead of billions of row draws.
+
+![Bootstrap and permutation](figures/bootstrap_permutation.png)
+
 ## Plan
 1. Data quality and validity checks ✅
 2. Primary metric (conversion): hypothesis test, confidence interval, power / MDE ✅
-3. Robustness: bootstrap
+3. Robustness: bootstrap and permutation test ✅
 4. Segments (incl. a day-stratified estimate) and why some cuts are only descriptive
 5. Decision memo: ship / no-ship, expected impact, limitations
 
