@@ -1,6 +1,11 @@
 # Did the ads work? An end-to-end A/B test analysis
 
-> **Status: work in progress.** Step 1 (data quality and validity checks) is done. The main test, robustness checks, segments and the decision memo come next.
+> **Status: work in progress.** Steps 1–2 (validity checks, main test) are done. Robustness checks, segments and the decision memo come next.
+
+## Result so far
+**The ad increased conversion from 1.79% to 2.55%: +0.77 pp (95% CI +0.59 to +0.94), a +43% relative lift (95% CI +30% to +58%), p ≈ 2e-13.** About 4,300 purchases (95% CI 3,300–5,300), roughly 30% of the ad group's purchases, are attributable to the ad. Robustness checks are pending.
+
+![Conversion by group](figures/conversion_by_group.png)
 
 ## The question
 A marketing team showed an ad to most users (treatment, `ad`) and a public service announcement in the same slot to a small control group (`psa`). **Did the ad increase the purchase rate, and by how much?**
@@ -19,9 +24,15 @@ I built this project to practise the full workflow of experiment analysis: valid
 
 ![Balance checks](figures/balance_checks.png)
 
+## Step 2: primary metric
+- Metric, hypotheses (two-sided) and α = 0.05 were fixed before looking at the result.
+- Two-proportion z-test; Newcombe CI for the difference; log-ratio CI for the relative lift.
+- **Design sensitivity (MDE at 80% power):** 0.26 pp (+14%) with the 96/4 split, versus 0.10 pp (+5.5%) if the same traffic had been split 50/50. The observed effect is about 3x the MDE. The 96/4 design protected revenue but cost a lot of precision.
+- Post-hoc "observed power" is deliberately not reported. It only restates the p-value.
+
 ## Plan
 1. Data quality and validity checks ✅
-2. Primary metric (conversion): hypothesis test, confidence interval, power / MDE
+2. Primary metric (conversion): hypothesis test, confidence interval, power / MDE ✅
 3. Robustness: bootstrap
 4. Segments (incl. a day-stratified estimate) and why some cuts are only descriptive
 5. Decision memo: ship / no-ship, expected impact, limitations
