@@ -1,9 +1,9 @@
 # Did the ads work? An end-to-end A/B test analysis
 
-> **Status: work in progress.** Steps 1–3 (validity checks, main test, bootstrap and permutation checks) are done. Segments and the decision memo come next.
+> **Status: work in progress.** Steps 1–4 (validity checks, main test, robustness, segments) are done. The decision memo comes next.
 
 ## Result so far
-**The ad increased conversion from 1.79% to 2.55%: +0.77 pp (95% CI +0.59 to +0.94), a +43% relative lift (95% CI +30% to +58%), p ≈ 2e-13.** About 4,300 purchases (95% CI 3,300–5,300), roughly 30% of the ad group's purchases, are attributable to the ad. A bootstrap and a permutation test confirm the intervals and the p-value. Checks within segments are pending.
+**The ad increased conversion from 1.79% to 2.55%: +0.77 pp (95% CI +0.59 to +0.94), a +43% relative lift (95% CI +30% to +58%), p ≈ 2e-13.** About 4,300 purchases (95% CI 3,300–5,300), roughly 30% of the ad group's purchases, are attributable to the ad. A bootstrap and a permutation test confirm the intervals and the p-value. Stratifying by day or hour, which controls a small timing imbalance, leaves the effect unchanged (+0.76 to +0.77 pp).
 
 ![Conversion by group](figures/conversion_by_group.png)
 
@@ -37,11 +37,20 @@ I built this project to practise the full workflow of experiment analysis: valid
 
 ![Bootstrap and permutation](figures/bootstrap_permutation.png)
 
+## Step 4: segments
+- **Timing imbalance controlled.** A Mantel–Haenszel stratified difference gives +0.76 pp by day (95% CI 0.59–0.94) and +0.77 pp by hour, versus +0.77 pp unadjusted.
+- **The effect is positive on every day but varies.** It ranges from +1.6 pp (Tuesday) to +0.14 pp (Thursday). Cochran's Q = 24.9, p < 0.001. "Day" is the day of peak exposure, so this is a hypothesis for scheduling, not a proven rule.
+- **Exposure slices are descriptive only.** `total_ads` is post-treatment: conversion rises with impressions in both groups (engagement). The ad/PSA gap appears only at 31+ impressions. That suggests a frequency effect, but only a randomized frequency-cap test could confirm it.
+- **Multiple comparisons.** 12 segment tests were corrected with Holm: 7 were significant before and after. Non-significant slices are not evidence of "no effect".
+
+![Effect by day](figures/effect_by_day.png)
+![Conversion by exposure](figures/conversion_by_ads_bucket.png)
+
 ## Plan
 1. Data quality and validity checks ✅
 2. Primary metric (conversion): hypothesis test, confidence interval, power / MDE ✅
 3. Robustness: bootstrap and permutation test ✅
-4. Segments (incl. a day-stratified estimate) and why some cuts are only descriptive
+4. Segments: day/hour stratification, heterogeneity, descriptive exposure cuts, multiple comparisons ✅
 5. Decision memo: ship / no-ship, expected impact, limitations
 
 ## How to run
