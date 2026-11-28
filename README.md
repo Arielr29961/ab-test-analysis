@@ -1,4 +1,4 @@
-# Did the ads work? An end-to-end A/B test analysis
+# An end-to-end marketing A/B test analysis
 
 **TL;DR.** The ad raised conversion from **1.79% to 2.55%**: +0.77 pp (95% CI +0.59 to +0.94), a **+43% relative lift** (95% CI +30% to +58%), p ≈ 2e-13. That is about **4,300 extra purchases** (3,300–5,300), roughly 30% of the ad group's purchases. The result survives a bootstrap, a permutation test and stratification by day and hour. **Recommendation: keep the ad running, provided the cost per exposed user is below 0.59% × margin per purchase** (the conservative break-even).
 
