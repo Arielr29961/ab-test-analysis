@@ -1,68 +1,50 @@
 # An end-to-end marketing A/B test analysis
 
-**TL;DR.** The ad raised conversion from **1.79% to 2.55%**: +0.77 pp (95% CI +0.59 to +0.94), a **+43% relative lift** (95% CI +30% to +58%), p ≈ 2e-13. That is about **4,300 extra purchases** (3,300–5,300), roughly 30% of the ad group's purchases. The result survives a bootstrap, a permutation test and stratification by day and hour. **Recommendation: keep the ad running, provided the cost per exposed user is below 0.59% × margin per purchase** (the conservative break-even).
+A personal learning project. I wanted to practise analysing an A/B test from start to finish on a public dataset: checking the data, testing the difference, double-checking the result, looking at segments carefully, and writing a short recommendation.
+
+## Summary
+Users who saw the ad bought more often than users who saw a public service announcement (PSA) in the same slot: **2.55% vs 1.79%**. That is a difference of about **0.77 percentage points**, roughly **+43% in relative terms**. The difference is very unlikely to be due to chance. It also held up when I re-checked it with simulation and within each day of the week.
+
+**Recommendation:** keep the ad running, as long as showing it costs less than the extra purchases it brings in. The dataset has no cost or revenue data, so this last check has to be done with real business numbers.
 
 ![Conversion by group](figures/conversion_by_group.png)
 
-## The question
-A marketing team showed an ad to most users (treatment, `ad`) and a public service announcement in the same slot to a small control group (`psa`). **Did the ad increase the purchase rate, how much of the purchases can be attributed to it, and should the campaign continue?**
-
-I built this project to practise the full workflow of experiment analysis: validity checks *before* looking at the result, a pre-defined primary metric, honest uncertainty, robustness checks, careful segmentation, and a written recommendation with its limits.
-
 ## Data
-[Marketing A/B Testing](https://www.kaggle.com/datasets/faviovaz/marketing-ab-testing) (Kaggle, CC0): 588,101 users. The columns are the group, conversion, the number of ads seen, and the day and hour of peak exposure. The raw CSV is not committed; see [data/README.md](data/README.md).
+[Marketing A/B Testing](https://www.kaggle.com/datasets/faviovaz/marketing-ab-testing) on Kaggle (CC0): 588,101 users. About 96% saw the ad and 4% saw the PSA. The columns are the group, whether the user converted, the number of ads seen, and the day and hour when the user saw the most ads. The CSV is not committed; see [data/README.md](data/README.md).
 
-## Approach and findings
-The full analysis is in [notebooks/ab_test_analysis.ipynb](notebooks/ab_test_analysis.ipynb).
+## What I did
+The full analysis, with explanations, is in [notebooks/ab_test_analysis.ipynb](notebooks/ab_test_analysis.ipynb).
 
-### 1. Validity checks
-- **Clean data:** no missing values, no duplicate users, no user in both groups.
-- **Sample ratio:** exactly 96.00% / 4.00%. The planned split is not documented, so the SRM test is partly circular, and the fit is "too perfect" (~0.3% chance under per-user randomization). The groups were probably fixed at 96/4 when the data was prepared.
-- **User IDs come in blocks per group** (PSA 900000–923523, ad from 1,000,000), so the IDs cannot be used to check assignment.
-- **Exposure variables are post-treatment.** Total ads seen is almost identical between the groups. Peak-exposure day and hour differ slightly (Cramér's V ≈ 0.02), a small timing imbalance controlled for in step 4.
-- With 588K users, tiny differences are "significant", so effect sizes are reported next to p-values.
+1. **Checked the data first:** missing values, duplicate users, users in both groups, the group sizes, and whether the groups look similar.
+2. **Tested the main question:** compared conversion between the groups with a two-proportion z-test, and reported confidence intervals, not only a p-value.
+3. **Checked how sensitive the test was:** estimated the smallest effect this design could reliably detect.
+4. **Double-checked with simulation:** a bootstrap and a permutation test gave the same answer as the formulas.
+5. **Looked at segments, carefully:** by day of week and by number of ads seen.
+6. **Wrote a short recommendation**, with its limitations.
 
-![Balance checks](figures/balance_checks.png)
+## Results
+| | PSA (control) | Ad |
+|---|---|---|
+| Users | 23,524 | 564,577 |
+| Conversion | 1.79% | 2.55% |
 
-### 2. Primary metric
-- Metric (conversion), hypotheses (two-sided) and α = 0.05 were fixed before looking at the result.
-- Two-proportion z-test; Newcombe CI for the difference; log-ratio CI for the relative lift.
-- **Design sensitivity (MDE at 80% power):** 0.26 pp (+14%) with the 96/4 split, versus 0.10 pp (+5.5%) if the same traffic had been split 50/50. The observed effect is about 3x the MDE. The 96/4 design protected revenue but cost a lot of precision.
-- Post-hoc "observed power" is deliberately not reported. It only restates the p-value.
-
-### 3. Robustness of the statistics
-- **Bootstrap (10,000 resamples):** 95% CI +0.60 to +0.94 pp (formula: +0.59 to +0.94); lift +31% to +58% (formula: +30% to +58%).
-- **Permutation test (10,000 label shuffles):** the largest shuffled difference was 0.39 pp versus the observed 0.77 pp, so p < 0.0001.
-- **Implementation:** for a yes/no outcome, resampling users is equivalent to binomial draws (bootstrap) and hypergeometric draws (permutation). This gives exact simulations in milliseconds instead of billions of row draws.
-
-![Bootstrap and permutation](figures/bootstrap_permutation.png)
-
-### 4. Segments
-- **Timing imbalance controlled.** A Mantel–Haenszel stratified difference gives +0.76 pp by day (95% CI 0.59–0.94) and +0.77 pp by hour, versus +0.77 pp unadjusted.
-- **The effect is positive on every day but varies.** It ranges from +1.6 pp (Tuesday) to +0.14 pp (Thursday). Cochran's Q = 24.9, p < 0.001. "Day" is the day of peak exposure, so this is a hypothesis for scheduling, not a proven rule.
-- **Exposure slices are descriptive only.** `total_ads` is post-treatment: conversion rises with impressions in both groups (engagement). The ad/PSA gap appears only at 31+ impressions. That suggests a frequency effect, but only a randomized frequency-cap test could confirm it.
-- **Multiple comparisons.** 12 segment tests were corrected with Holm: 7 were significant before and after. Non-significant slices are not evidence of "no effect".
+- Difference: +0.77 pp (95% CI +0.59 to +0.94).
+- Relative lift: +43% (95% CI +30% to +58%). The range is wide because the control group is small.
+- About 4,300 purchases in the ad group would probably not have happened without the ad.
 
 ![Effect by day](figures/effect_by_day.png)
-![Conversion by exposure](figures/conversion_by_ads_bucket.png)
 
-## Decision memo
-**Recommendation: ship, meaning keep the ad running, subject to a cost check.** The ad causes more purchases, and the effect is large, precise in absolute terms, and robust.
+## Things I learned along the way
+- **Check the data before the result.** The split is *exactly* 96.00% / 4.00%, which is unusual for random assignment. This looks like a prepared teaching dataset rather than a raw log, so I treat the results with some caution.
+- **A big sample makes everything "significant".** With 588K users, even tiny differences get small p-values, so I also looked at how big each difference is.
+- **Be careful with variables measured during the test.** "Number of ads seen" depends on how active a user is, so buyers naturally see more ads. Splitting results by it is interesting to look at, but it does not show cause and effect.
+- **Many slices mean more false alarms.** When comparing many segments, some look significant by chance, so I adjusted for that.
 
-**Break-even.** The data has no cost or revenue. The campaign pays off when *cost per exposed user < incremental conversion × margin per purchase*. Using the conservative CI lower bound (0.59 pp): with a margin of 100 per purchase, the ad is worth up to about 0.59 per exposed user.
-
-**Limitations**
-1. Ad vs PSA, not ad vs nothing: the PSA control isolates the ad's *content*.
-2. One metric only: no revenue, no guardrails (complaints, unsubscribes), and no time dimension (novelty effect).
-3. Data provenance: the exact 96/4 split and block-wise IDs suggest a prepared dataset, so randomization could not be verified directly.
-4. With 4% in control (420 purchases), the relative lift is only known to within ±14 points.
-5. Segment patterns come from post-treatment exposure variables, so they are hypotheses.
-
-**Next experiments**
-1. **Frequency cap:** randomize the maximum impressions per user (e.g., 10 / 30 / unlimited) to test whether the ad needs repeated exposure, and find the cheapest effective frequency.
-2. **Day-parting:** randomize the days the ad runs, to test the day-of-week differences.
-3. **Permanent holdout:** keep a small always-on control group (5–10%) to keep measuring incremental value. Size it with the MDE trade-off above.
-4. **Revenue and guardrail metrics** in the next test, so the decision is made on profit, not conversion alone.
+## Limitations and next steps
+- The control saw a PSA, not "nothing", so this measures the ad's content against a neutral message.
+- Only conversion is available: no revenue, costs or long-term effects.
+- The day-of-week differences are hypotheses, not conclusions.
+- Natural next experiments: limit how many times each user sees the ad (a frequency cap), test which days to run it, and keep a small permanent control group to keep measuring the ad's value.
 
 ## How to run
 ```bash
